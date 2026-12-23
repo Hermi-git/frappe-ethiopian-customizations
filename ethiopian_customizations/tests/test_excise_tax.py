@@ -223,9 +223,7 @@ def make_item(item_code, excise_rate):
 			"doctype": "Item",
 			"item_code": item_code,
 			"item_name": item_code,
-			"item_group": "Products"
-			if frappe.db.exists("Item Group", "Products")
-			else get_root_of("Item Group"),
+			"item_group": make_leaf("Item Group", "_Test Excise Item Group"),
 			"stock_uom": "Nos",
 			"is_stock_item": 0,
 			"custom_hsn": "2203.00",
@@ -242,7 +240,22 @@ def make_customer(customer_name):
 		{
 			"doctype": "Customer",
 			"customer_name": customer_name,
-			"customer_group": get_root_of("Customer Group"),
-			"territory": get_root_of("Territory"),
+			"customer_group": make_leaf("Customer Group", "_Test Excise Customer Group"),
+			"territory": make_leaf("Territory", "_Test Excise Territory"),
 		}
 	).insert()
+
+
+def make_leaf(doctype, name):
+	"""ERPNext rejects group nodes on masters, so create a leaf under the tree root."""
+	if not frappe.db.exists(doctype, name):
+		parent_field = "parent_" + frappe.scrub(doctype)
+		frappe.get_doc(
+			{
+				"doctype": doctype,
+				frappe.scrub(doctype) + "_name": name,
+				parent_field: get_root_of(doctype),
+				"is_group": 0,
+			}
+		).insert()
+	return name
