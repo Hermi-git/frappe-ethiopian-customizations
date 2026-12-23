@@ -140,6 +140,7 @@ def component(slip, table, salary_component):
 
 
 def make_payroll_period(start, end):
+	ensure_fiscal_year_covers(end)
 	name = f"_Test Ethiopian FY {start.year}"
 	if not frappe.db.exists("Payroll Period", name):
 		frappe.get_doc(
@@ -151,6 +152,33 @@ def make_payroll_period(start, end):
 				"end_date": end,
 			}
 		).insert()
+
+
+def ensure_fiscal_year_covers(date):
+	"""ERPNext posts nothing outside a fiscal year, and a new site may only have the current one."""
+	frappe.cache.delete_value("fiscal_years")
+	covered = {"year_start_date": ("<=", date), "year_end_date": (">=", date), "disabled": 0}
+	# Add the following year until the date is covered; a few years at most
+	for __ in range(3):
+		if frappe.db.exists("Fiscal Year", covered):
+			return
+
+		last_end = frappe.db.get_value(
+			"Fiscal Year", {"disabled": 0}, "year_end_date", order_by="year_end_date desc"
+		)
+		start = add_days(last_end, 1)
+		end = add_days(add_years(start, 1), -1)
+		frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": f"_Test {start} to {end}",
+				"year_start_date": start,
+				"year_end_date": end,
+			}
+		).insert()
+
+	if not frappe.db.exists("Fiscal Year", covered):
+		frappe.throw(f"No fiscal year could be created to cover {date}")
 
 
 def make_holiday_list(start, end):
