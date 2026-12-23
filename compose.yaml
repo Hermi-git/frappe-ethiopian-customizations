@@ -1,0 +1,154 @@
+# Local stack: docker compose build && docker compose up -d  ->  http://localhost:8080 (Administrator / admin)
+name: ethiopian-erp
+
+x-app: &app
+  image: ${IMAGE:-ethiopian-customizations:local}
+  pull_policy: never
+  networks: [frappe_network]
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+
+x-after-config: &after_config
+  depends_on:
+    configurator:
+      condition: service_completed_successfully
+
+services:
+  backend:
+    <<: [*app, *after_config]
+    build:
+      context: .
+    pull_policy: missing
+    restart: on-failure
+
+  configurator:
+    <<: *app
+    restart: "no"
+    entrypoint: ["bash", "-ec"]
+    command:
+      - >
+        ls -1 apps > sites/apps.txt;
+        bench set-config -g db_host $$DB_HOST;
+        bench set-config -gp db_port $$DB_PORT;
+        bench set-config -g redis_cache "redis://$$REDIS_CACHE";
+        bench set-config -g redis_queue "redis://$$REDIS_QUEUE";
+        bench set-config -g redis_socketio "redis://$$REDIS_QUEUE";
+        bench set-config -gp socketio_port $$SOCKETIO_PORT;
+        bench set-config -g webserver_host backend;
+        bench set-config -gp webserver_port 8000;
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      REDIS_CACHE: redis-cache:6379
+      REDIS_QUEUE: redis-queue:6379
+      SOCKETIO_PORT: "9000"
+
+  create-site:
+    <<: *app
+    restart: "no"
+    depends_on:
+      configurator:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        wait-for-it -t 120 redis-cache:6379
+        wait-for-it -t 120 redis-queue:6379
+        if [ -d sites/frontend ]; then
+          echo "Site frontend already exists, skipping creation"
+          exit 0
+        fi
+        bench new-site frontend \
+          --mariadb-user-host-login-scope='%' \
+          --db-root-username=root \
+          --db-root-password="$$DB_ROOT_PASSWORD" \
+          --admin-password="$$ADMIN_PASSWORD" \
+          --install-app erpnext \
+          --install-app hrms \
+          --install-app ethiopian_customizations \
+          --set-default
+    environment:
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+
+  db:
+    image: mariadb:11.8
+    networks: [frappe_network]
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 5s
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --innodb-snapshot-isolation=OFF
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-admin}
+    volumes:
+      - db-data:/var/lib/mysql
+
+  frontend:
+    <<: *app
+    restart: on-failure
+    depends_on: [backend, websocket]
+    command: [nginx-entrypoint.sh]
+    stop_signal: SIGQUIT
+    environment:
+      BACKEND: backend:8000
+      FRAPPE_SITE_NAME_HEADER: frontend
+      SOCKETIO: websocket:9000
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+      PROXY_READ_TIMEOUT: 120
+      CLIENT_MAX_BODY_SIZE: 50m
+    ports:
+      - "8080:8080"
+
+  websocket:
+    <<: [*app, *after_config]
+    restart: on-failure
+    command: [node, /home/frappe/frappe-bench/apps/frappe/socketio.js]
+
+  queue-short:
+    <<: [*app, *after_config]
+    restart: on-failure
+    command: [bench, worker, --queue, "short,default"]
+
+  queue-long:
+    <<: [*app, *after_config]
+    restart: on-failure
+    command: [bench, worker, --queue, "long,default,short"]
+
+  scheduler:
+    <<: [*app, *after_config]
+    restart: on-failure
+    command: [bench, schedule]
+
+  redis-cache:
+    image: redis:6.2-alpine
+    networks: [frappe_network]
+    restart: on-failure
+
+  redis-queue:
+    image: redis:6.2-alpine
+    networks: [frappe_network]
+    restart: on-failure
+    volumes:
+      - redis-queue-data:/data
+
+volumes:
+  db-data:
+  redis-queue-data:
+  sites:
+  logs:
+
+networks:
+  frappe_network:
