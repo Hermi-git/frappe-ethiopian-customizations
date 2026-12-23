@@ -12,6 +12,12 @@ fixtures = [
 		"dt": "Custom Field",
 		"filters": [["module", "=", "Ethiopian Customizations"]],
 	},
+	{
+		"dt": "Salary Component",
+		"filters": [
+			["name", "in", ["Basic Salary", "Employee Pension", "Employer Pension", "Employment Income Tax"]]
+		],
+	},
 ]
 
 # after_install runs before fixtures are synced, so setup that needs custom fields waits for these
