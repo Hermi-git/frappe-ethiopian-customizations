@@ -34,6 +34,7 @@ before_tests = "ethiopian_customizations.tests.utils.before_tests"
 
 override_doctype_class = {
 	"Sales Invoice": "ethiopian_customizations.overrides.sales_invoice.ExciseSalesInvoice",
+	"Salary Slip": "ethiopian_customizations.overrides.salary_slip.EthiopianSalarySlip",
 }
 
 doc_events = {
