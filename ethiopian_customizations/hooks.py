@@ -15,6 +15,7 @@ fixtures = [
 ]
 
 after_install = "ethiopian_customizations.excise_tax.setup.after_install"
+before_tests = "ethiopian_customizations.tests.utils.before_tests"
 
 override_doctype_class = {
 	"Sales Invoice": "ethiopian_customizations.overrides.sales_invoice.ExciseSalesInvoice",
