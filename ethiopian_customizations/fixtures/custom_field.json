@@ -90,5 +90,16 @@
 		"label": "Default Excise Tax Account",
 		"insert_after": "default_income_account",
 		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Income Tax Slab-custom_is_monthly_slab",
+		"dt": "Income Tax Slab",
+		"fieldname": "custom_is_monthly_slab",
+		"fieldtype": "Check",
+		"label": "Monthly Slab",
+		"description": "Slab amounts are monthly, and each salary slip is taxed on its own month's taxable pay, as Ethiopian PAYE requires. Leave unticked for HRMS's annual projection.",
+		"insert_after": "allow_tax_exemption",
+		"module": "Ethiopian Customizations"
 	}
 ]

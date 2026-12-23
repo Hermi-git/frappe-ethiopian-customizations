@@ -1,0 +1,49 @@
+[
+	{
+		"doctype": "Salary Component",
+		"name": "Basic Salary",
+		"salary_component": "Basic Salary",
+		"salary_component_abbr": "BS",
+		"type": "Earning",
+		"description": "Monthly basic salary. Taxable, and the base for pension contributions.",
+		"is_tax_applicable": 1,
+		"depends_on_payment_days": 1,
+		"amount_based_on_formula": 1,
+		"formula": "base"
+	},
+	{
+		"doctype": "Salary Component",
+		"name": "Employee Pension",
+		"salary_component": "Employee Pension",
+		"salary_component_abbr": "EPEN",
+		"type": "Deduction",
+		"description": "Employee pension contribution: 7% of basic salary (Private Organization Employees' Pension Proclamation No. 1268/2022).",
+		"depends_on_payment_days": 1,
+		"amount_based_on_formula": 1,
+		"formula": "BS * 0.07",
+		"exempted_from_income_tax": 0
+	},
+	{
+		"doctype": "Salary Component",
+		"name": "Employer Pension",
+		"salary_component": "Employer Pension",
+		"salary_component_abbr": "ERPEN",
+		"type": "Employer Contribution",
+		"description": "Employer pension contribution: 11% of basic salary. A cost to the employer, not deducted from the employee's pay.",
+		"is_tax_applicable": 0,
+		"depends_on_payment_days": 1,
+		"amount_based_on_formula": 1,
+		"formula": "BS * 0.11"
+	},
+	{
+		"doctype": "Salary Component",
+		"name": "Employment Income Tax",
+		"salary_component": "Employment Income Tax",
+		"salary_component_abbr": "EIT",
+		"type": "Deduction",
+		"description": "Ethiopian employment income tax (PAYE), calculated from the Income Tax Slab on the employee's Salary Structure Assignment.",
+		"variable_based_on_taxable_salary": 1,
+		"is_income_tax_component": 1,
+		"depends_on_payment_days": 0
+	}
+]

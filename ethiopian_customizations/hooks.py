@@ -12,16 +12,29 @@ fixtures = [
 		"dt": "Custom Field",
 		"filters": [["module", "=", "Ethiopian Customizations"]],
 	},
+	{
+		"dt": "Salary Component",
+		"filters": [
+			["name", "in", ["Basic Salary", "Employee Pension", "Employer Pension", "Employment Income Tax"]]
+		],
+	},
 ]
 
 # after_install runs before fixtures are synced, so setup that needs custom fields waits for these
-after_sync = ["ethiopian_customizations.excise_tax.setup.setup_excise_accounts"]
-after_migrate = ["ethiopian_customizations.excise_tax.setup.setup_excise_accounts"]
+after_sync = [
+	"ethiopian_customizations.excise_tax.setup.setup_excise_accounts",
+	"ethiopian_customizations.payroll.income_tax.ensure_income_tax_slab",
+]
+after_migrate = [
+	"ethiopian_customizations.excise_tax.setup.setup_excise_accounts",
+	"ethiopian_customizations.payroll.income_tax.ensure_income_tax_slab",
+]
 
 before_tests = "ethiopian_customizations.tests.utils.before_tests"
 
 override_doctype_class = {
 	"Sales Invoice": "ethiopian_customizations.overrides.sales_invoice.ExciseSalesInvoice",
+	"Salary Slip": "ethiopian_customizations.overrides.salary_slip.EthiopianSalarySlip",
 }
 
 doc_events = {

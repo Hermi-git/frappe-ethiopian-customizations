@@ -35,10 +35,41 @@ The customization uses Frappe's `override_doctype_class` hook to extend ERPNext'
 engine. No Frappe or ERPNext files are modified.
 
 ### Ethiopian Payroll
-- **Income Tax:** Progressive tax slabs per FDRE income tax proclamation (0% to 35%)
-- **Employee Pension:** 7% of basic salary (deducted from employee pay)
-- **Employer Pension:** 11% of basic salary (employer cost, not deducted from employee)
-- **Net Salary:** Correctly accounts for pension exemption before income tax calculation
+- **Income Tax:** monthly brackets of the Income Tax (Amendment) Proclamation No. 1395/2025,
+  in force from 8 July 2025, shipped as the submitted Income Tax Slab
+  *Ethiopia Employment Income Tax 2025*
+- **Employee Pension:** 7% of basic salary, deducted from the employee's pay
+- **Employer Pension:** 11% of basic salary, an HRMS *Employer Contribution*: shown on the slip
+  and booked as an employer cost, never deducted from net pay
+- **Net Salary:** gross pay − employee pension − income tax
+
+| Monthly taxable income (ETB) | Rate | Quick deduction (ETB) |
+|------------------------------|------|-----------------------|
+| 0 – 2,000 | 0% | 0 |
+| 2,001 – 4,000 | 15% | 300 |
+| 4,001 – 7,000 | 20% | 500 |
+| 7,001 – 10,000 | 25% | 850 |
+| 10,001 – 14,000 | 30% | 1,350 |
+| Over 14,000 | 35% | 2,050 |
+
+How it works:
+
+1. Fixtures add four Salary Components: *Basic Salary* (`BS`), *Employee Pension* (`EPEN`,
+   `BS * 0.07`), *Employer Pension* (`ERPEN`, `BS * 0.11`) and *Employment Income Tax* (`EIT`,
+   calculated from the tax slab).
+2. On install and migrate, the Income Tax Slab is created with the brackets above, in ETB, and
+   marked **Monthly Slab** (a custom checkbox).
+3. HRMS normally projects a whole payroll year and spreads the tax across the months that are left.
+   Ethiopian PAYE taxes each month on its own, and the projection gives the wrong amount for anyone
+   whose slips don't cover a full year, such as a new hire's first month. For a monthly slab, the
+   Salary Slip override taxes each slip on its own month's taxable pay.
+4. The employee's 7% pension is **not** subtracted before tax: Ethiopian law allows no deductions
+   from employment income. If your tax advisor decides otherwise, tick *Exempted from Income Tax*
+   on the *Employee Pension* component and HRMS will exclude it.
+
+Setup for a company: create a **Payroll Period** (Ethiopian fiscal year, 8 July – 7 July), a
+**Salary Structure** with the four components, and a **Salary Structure Assignment** with the
+employee's base salary and the *Ethiopia Employment Income Tax 2025* slab.
 
 ## Prerequisites
 
@@ -101,12 +132,11 @@ For an employee with **10,000 ETB basic salary**:
 
 | Component | Amount (ETB) |
 |-----------|-------------|
-| Basic Salary | 10,000 |
-| Employee Pension (7%) | -700 |
-| Taxable Income | 9,300 |
-| Income Tax (30% bracket - 955 deduction) | -1,835 |
-| **Net Salary** | **7,465** |
-| Employer Pension (11%, employer cost) | 1,100 |
+| Basic Salary (gross, taxable) | 10,000 |
+| Income Tax: 10,000 × 25% − 850 | −1,650 |
+| Employee Pension (7%) | −700 |
+| **Net Salary** | **7,650** |
+| Employer Pension (11%, employer cost, not deducted) | 1,100 |
 
 ## License
 
