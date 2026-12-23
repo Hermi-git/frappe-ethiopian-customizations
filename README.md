@@ -5,9 +5,34 @@ A custom Frappe application that extends ERPNext and Frappe HR with Ethiopian ta
 ## Features
 
 ### Excise Tax on Sales Invoice
-- Custom fields (`custom_hsn`, `custom_excise_rate`) on the Item DocType
+- Custom fields (`custom_hsn`, `custom_excise_rate`) on the Item DocType, in its **Tax** tab
 - Automatic excise tax calculation: `New Rate = Old Rate + (Old Rate x Excise Rate)`
 - Excise tax integration into the Sales Invoice tax table alongside VAT 15%
+
+How it works:
+
+1. On install, and whenever a Company is saved, an **Excise Tax** account is created under
+   *Duties and Taxes* (next to ERPNext's VAT account) and set as the Company's
+   *Default Excise Tax Account*.
+2. When a Sales Invoice is saved, each item's rate is raised by its Item's excise rate. The rate
+   before excise is kept on the line, so saving again never applies excise twice.
+3. An **Excise Tax** row is added first in *Sales Taxes and Charges*. It is marked as included in
+   the rate and uses each item's own excise rate, so the excise is shown once and not counted twice.
+4. Taxes charged *On Net Total*, such as ERPNext's *Ethiopia Tax* VAT 15% template, move to
+   *On Previous Row Total*, so VAT is charged on the excise-inclusive amount.
+
+Example: 2 units at 100 ETB with a 10% excise rate and VAT 15%:
+
+| | Amount (ETB) |
+|---|---|
+| Item rate (100 + 10% excise) | 110 x 2 = 220 |
+| Net total (before excise) | 200 |
+| Excise Tax (included in rate) | 20 |
+| VAT 15% on 220 | 33 |
+| **Grand total** | **253** |
+
+The customization uses Frappe's `override_doctype_class` hook to extend ERPNext's own tax
+engine. No Frappe or ERPNext files are modified.
 
 ### Ethiopian Payroll
 - **Income Tax:** Progressive tax slabs per FDRE income tax proclamation (0% to 35%)
