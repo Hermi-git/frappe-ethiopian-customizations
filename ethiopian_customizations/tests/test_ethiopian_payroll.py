@@ -154,14 +154,14 @@ def make_holiday_list(start, end):
 	create_holiday_list_assignment("Company", TEST_COMPANY, HOLIDAY_LIST, company=TEST_COMPANY)
 
 
-def make_salary_structure():
-	if frappe.db.exists("Salary Structure", SALARY_STRUCTURE):
+def make_salary_structure(name=SALARY_STRUCTURE, extra_earnings=()):
+	if frappe.db.exists("Salary Structure", name):
 		return
 
 	structure = frappe.get_doc(
 		{
 			"doctype": "Salary Structure",
-			"__newname": SALARY_STRUCTURE,
+			"__newname": name,
 			"company": TEST_COMPANY,
 			"currency": "ETB",
 			"payroll_frequency": "Monthly",
@@ -174,7 +174,8 @@ def make_salary_structure():
 					"formula": "base",
 					"depends_on_payment_days": 1,
 					"is_tax_applicable": 1,
-				}
+				},
+				*extra_earnings,
 			],
 			"deductions": [
 				{
@@ -205,7 +206,7 @@ def make_salary_structure():
 	structure.submit()
 
 
-def make_employee_with_salary(base, from_date):
+def make_employee_with_salary(base, from_date, salary_structure=SALARY_STRUCTURE):
 	employee = frappe.get_doc(
 		{
 			"doctype": "Employee",
@@ -223,7 +224,7 @@ def make_employee_with_salary(base, from_date):
 		{
 			"doctype": "Salary Structure Assignment",
 			"employee": employee.name,
-			"salary_structure": SALARY_STRUCTURE,
+			"salary_structure": salary_structure,
 			"company": TEST_COMPANY,
 			"currency": "ETB",
 			"from_date": from_date,
