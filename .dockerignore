@@ -1,0 +1,11 @@
+.git
+.github
+.vscode
+.idea
+docs
+**/__pycache__
+**/*.pyc
+*.egg-info
+Dockerfile
+.dockerignore
+compose.yaml
