@@ -14,7 +14,10 @@ fixtures = [
 	},
 ]
 
-after_install = "ethiopian_customizations.excise_tax.setup.after_install"
+# after_install runs before fixtures are synced, so setup that needs custom fields waits for these
+after_sync = ["ethiopian_customizations.excise_tax.setup.setup_excise_accounts"]
+after_migrate = ["ethiopian_customizations.excise_tax.setup.setup_excise_accounts"]
+
 before_tests = "ethiopian_customizations.tests.utils.before_tests"
 
 override_doctype_class = {

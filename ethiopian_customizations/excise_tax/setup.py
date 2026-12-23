@@ -45,7 +45,7 @@ def on_company_update(doc, method=None):
 	ensure_excise_account(doc.name)
 
 
-def after_install():
+def setup_excise_accounts():
 	for company in frappe.get_all("Company", pluck="name"):
 		ensure_excise_account(company)
 
