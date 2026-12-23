@@ -1,0 +1,94 @@
+[
+	{
+		"doctype": "Custom Field",
+		"name": "Item-custom_excise_section",
+		"dt": "Item",
+		"fieldname": "custom_excise_section",
+		"fieldtype": "Section Break",
+		"label": "Excise",
+		"insert_after": "taxes",
+		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Item-custom_hsn",
+		"dt": "Item",
+		"fieldname": "custom_hsn",
+		"fieldtype": "Data",
+		"label": "HSN Code",
+		"description": "Harmonized System code used for customs and excise classification",
+		"insert_after": "custom_excise_section",
+		"in_standard_filter": 1,
+		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Item-custom_excise_rate",
+		"dt": "Item",
+		"fieldname": "custom_excise_rate",
+		"fieldtype": "Percent",
+		"label": "Excise Rate",
+		"description": "Applied on Sales Invoices: New Rate = Rate + Rate × Excise Rate",
+		"insert_after": "custom_hsn",
+		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Sales Invoice Item-custom_hsn",
+		"dt": "Sales Invoice Item",
+		"fieldname": "custom_hsn",
+		"fieldtype": "Data",
+		"label": "HSN Code",
+		"fetch_from": "item_code.custom_hsn",
+		"read_only": 1,
+		"insert_after": "item_name",
+		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Sales Invoice Item-custom_excise_rate",
+		"dt": "Sales Invoice Item",
+		"fieldname": "custom_excise_rate",
+		"fieldtype": "Percent",
+		"label": "Excise Rate",
+		"read_only": 1,
+		"insert_after": "item_tax_template",
+		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Sales Invoice Item-custom_base_rate",
+		"dt": "Sales Invoice Item",
+		"fieldname": "custom_base_rate",
+		"fieldtype": "Currency",
+		"options": "currency",
+		"label": "Rate Before Excise",
+		"read_only": 1,
+		"insert_after": "custom_excise_rate",
+		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Sales Invoice Item-custom_rate_with_excise",
+		"dt": "Sales Invoice Item",
+		"fieldname": "custom_rate_with_excise",
+		"fieldtype": "Currency",
+		"options": "currency",
+		"label": "Rate With Excise",
+		"read_only": 1,
+		"hidden": 1,
+		"insert_after": "custom_base_rate",
+		"module": "Ethiopian Customizations"
+	},
+	{
+		"doctype": "Custom Field",
+		"name": "Company-custom_excise_tax_account",
+		"dt": "Company",
+		"fieldname": "custom_excise_tax_account",
+		"fieldtype": "Link",
+		"options": "Account",
+		"label": "Default Excise Tax Account",
+		"insert_after": "default_income_account",
+		"module": "Ethiopian Customizations"
+	}
+]
