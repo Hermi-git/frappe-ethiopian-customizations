@@ -215,7 +215,8 @@ def make_salary_structure(name=SALARY_STRUCTURE, extra_earnings=()):
 					"abbr": "EPEN",
 					"amount_based_on_formula": 1,
 					"formula": "BS * 0.07",
-					"depends_on_payment_days": 1,
+					# BS is already prorated by payment days
+					"depends_on_payment_days": 0,
 				},
 				{
 					"salary_component": "Employment Income Tax",
@@ -229,7 +230,8 @@ def make_salary_structure(name=SALARY_STRUCTURE, extra_earnings=()):
 					"abbr": "ERPEN",
 					"amount_based_on_formula": 1,
 					"formula": "BS * 0.11",
-					"depends_on_payment_days": 1,
+					# BS is already prorated by payment days
+					"depends_on_payment_days": 0,
 				}
 			],
 		}
