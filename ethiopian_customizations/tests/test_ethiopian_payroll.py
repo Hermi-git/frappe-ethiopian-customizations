@@ -2,9 +2,6 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_months, add_years, flt, get_first_day, get_last_day, getdate
 
-from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
-	create_holiday_list_assignment,
-)
 from hrms.payroll.doctype.income_tax_slab.income_tax_slab import calculate_tax_by_tax_slab
 from hrms.payroll.doctype.salary_structure.salary_structure import make_salary_slip
 
@@ -167,7 +164,26 @@ def make_holiday_list(start, end):
 			}
 		).insert()
 	frappe.db.set_value("Company", TEST_COMPANY, "default_holiday_list", HOLIDAY_LIST)
-	create_holiday_list_assignment("Company", TEST_COMPANY, HOLIDAY_LIST, company=TEST_COMPANY)
+	assign_holiday_list_to_company(start)
+
+
+def assign_holiday_list_to_company(from_date):
+	# Built here rather than imported from HRMS's tests: importing those runs ERPNext's whole test
+	# bootstrap, which needs built assets and an Indian test company
+	filters = {"applicable_for": "Company", "assigned_to": TEST_COMPANY, "holiday_list": HOLIDAY_LIST}
+	if frappe.db.exists("Holiday List Assignment", filters):
+		return
+
+	assignment = frappe.get_doc(
+		{
+			"doctype": "Holiday List Assignment",
+			**filters,
+			"employee_company": TEST_COMPANY,
+			"from_date": from_date,
+		}
+	)
+	assignment.insert()
+	assignment.submit()
 
 
 def make_salary_structure(name=SALARY_STRUCTURE, extra_earnings=()):
