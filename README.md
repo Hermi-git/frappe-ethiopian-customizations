@@ -192,8 +192,14 @@ and every push to `main`:
 |-----|----------------|
 | Lint | `ruff check`, `ruff format --check`, that the Python compiles |
 | Server Tests | Builds a Frappe v16 bench with MariaDB and Redis, installs ERPNext + HRMS + this app on a fresh site, runs the test suite |
-| Docker Build & Smoke Test | Builds the image, starts the compose stack, checks that the site responds and the app is installed |
-| Publish Image | On `main` only, after all checks pass: pushes the image to `ghcr.io/hermi-git/frappe-ethiopian-customizations` |
+| Docker Build & Smoke Test | Builds the image, starts the compose stack, checks that the site responds and the app is installed. On `main`, pushes the tested image to `ghcr.io/hermi-git/frappe-ethiopian-customizations` tagged with the commit (`sha-…`) |
+| Publish Image | On `main` only, after all checks pass: tags that same image `latest`, without building it again |
+
+A newer push to a branch cancels that branch's older run.
+
+The Docker build is cached: the layer with Frappe, ERPNext and HRMS doesn't depend on this
+app's code, so it is reused from `main`'s cache, and a commit to the app only rebuilds a few
+small layers.
 
 ## References
 

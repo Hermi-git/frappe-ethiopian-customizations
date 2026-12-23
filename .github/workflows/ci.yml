@@ -6,9 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A newer commit on the same branch cancels the older run, so main is always testing its latest commit
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -87,23 +88,47 @@ jobs:
   docker:
     name: Docker Build & Smoke Test
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.tags }}
+    env:
+      # The build summary and build record artifact add minutes to every run and nobody reads them
+      DOCKER_BUILD_SUMMARY: false
+      DOCKER_BUILD_RECORD_UPLOAD: false
     steps:
       - uses: actions/checkout@v7
 
-      - name: Free disk space for the image build
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Free disk space in the background
+        run: sudo nohup rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
 
       - uses: docker/setup-buildx-action@v4
+        with:
+          # The runner is discarded after the job, so skip the slow builder teardown
+          cleanup: false
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: type=sha
 
       - name: Build image
         uses: docker/build-push-action@v7
         with:
           context: .
           load: true
-          tags: ethiopian-customizations:local
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: |
+            ethiopian-customizations:local
+            ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # mode=min caches only the final image's layers. The Frappe/ERPNext/HRMS bench layer does
+          # not depend on the app, so it is reused until the Dockerfile changes. Only main writes the
+          # cache; pull requests can read main's cache but not each other's.
+          cache-from: type=gha,scope=image
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=min,scope=image' || '' }}
 
       - name: Start the stack
         run: docker compose up -d --no-build
@@ -128,6 +153,17 @@ jobs:
         if: always()
         run: docker compose down -v
 
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push "${{ steps.meta.outputs.tags }}"
+
   publish:
     name: Publish Image
     needs: [lint, test, docker]
@@ -137,11 +173,6 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Free disk space for the image build
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-
       - uses: docker/setup-buildx-action@v4
 
       - uses: docker/login-action@v4
@@ -150,19 +181,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=raw,value=latest
-            type=sha
-
-      - name: Build and push
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
+      # Points :latest at the image the docker job built and smoke-tested, without building again
+      - name: Tag the tested image as latest
+        env:
+          IMAGE: ${{ needs.docker.outputs.image }}
+        run: docker buildx imagetools create --tag "${IMAGE%:*}:latest" "$IMAGE"

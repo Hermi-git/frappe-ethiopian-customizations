@@ -2,9 +2,6 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, add_months, add_years, flt, get_first_day, get_last_day, getdate
 
-from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
-	create_holiday_list_assignment,
-)
 from hrms.payroll.doctype.income_tax_slab.income_tax_slab import calculate_tax_by_tax_slab
 from hrms.payroll.doctype.salary_structure.salary_structure import make_salary_slip
 
@@ -143,6 +140,7 @@ def component(slip, table, salary_component):
 
 
 def make_payroll_period(start, end):
+	ensure_fiscal_year_covers(end)
 	name = f"_Test Ethiopian FY {start.year}"
 	if not frappe.db.exists("Payroll Period", name):
 		frappe.get_doc(
@@ -156,6 +154,33 @@ def make_payroll_period(start, end):
 		).insert()
 
 
+def ensure_fiscal_year_covers(date):
+	"""ERPNext posts nothing outside a fiscal year, and a new site may only have the current one."""
+	frappe.cache.delete_value("fiscal_years")
+	covered = {"year_start_date": ("<=", date), "year_end_date": (">=", date), "disabled": 0}
+	# Add the following year until the date is covered; a few years at most
+	for __ in range(3):
+		if frappe.db.exists("Fiscal Year", covered):
+			return
+
+		last_end = frappe.db.get_value(
+			"Fiscal Year", {"disabled": 0}, "year_end_date", order_by="year_end_date desc"
+		)
+		start = add_days(last_end, 1)
+		end = add_days(add_years(start, 1), -1)
+		frappe.get_doc(
+			{
+				"doctype": "Fiscal Year",
+				"year": f"_Test {start} to {end}",
+				"year_start_date": start,
+				"year_end_date": end,
+			}
+		).insert()
+
+	if not frappe.db.exists("Fiscal Year", covered):
+		frappe.throw(f"No fiscal year could be created to cover {date}")
+
+
 def make_holiday_list(start, end):
 	if not frappe.db.exists("Holiday List", HOLIDAY_LIST):
 		frappe.get_doc(
@@ -167,7 +192,26 @@ def make_holiday_list(start, end):
 			}
 		).insert()
 	frappe.db.set_value("Company", TEST_COMPANY, "default_holiday_list", HOLIDAY_LIST)
-	create_holiday_list_assignment("Company", TEST_COMPANY, HOLIDAY_LIST, company=TEST_COMPANY)
+	assign_holiday_list_to_company(start)
+
+
+def assign_holiday_list_to_company(from_date):
+	# Built here rather than imported from HRMS's tests: importing those runs ERPNext's whole test
+	# bootstrap, which needs built assets and an Indian test company
+	filters = {"applicable_for": "Company", "assigned_to": TEST_COMPANY, "holiday_list": HOLIDAY_LIST}
+	if frappe.db.exists("Holiday List Assignment", filters):
+		return
+
+	assignment = frappe.get_doc(
+		{
+			"doctype": "Holiday List Assignment",
+			**filters,
+			"employee_company": TEST_COMPANY,
+			"from_date": from_date,
+		}
+	)
+	assignment.insert()
+	assignment.submit()
 
 
 def make_salary_structure(name=SALARY_STRUCTURE, extra_earnings=()):
@@ -199,7 +243,8 @@ def make_salary_structure(name=SALARY_STRUCTURE, extra_earnings=()):
 					"abbr": "EPEN",
 					"amount_based_on_formula": 1,
 					"formula": "BS * 0.07",
-					"depends_on_payment_days": 1,
+					# BS is already prorated by payment days
+					"depends_on_payment_days": 0,
 				},
 				{
 					"salary_component": "Employment Income Tax",
@@ -213,7 +258,8 @@ def make_salary_structure(name=SALARY_STRUCTURE, extra_earnings=()):
 					"abbr": "ERPEN",
 					"amount_based_on_formula": 1,
 					"formula": "BS * 0.11",
-					"depends_on_payment_days": 1,
+					# BS is already prorated by payment days
+					"depends_on_payment_days": 0,
 				}
 			],
 		}
