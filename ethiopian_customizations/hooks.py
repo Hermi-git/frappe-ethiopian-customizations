@@ -16,6 +16,10 @@ fixtures = [
 
 after_install = "ethiopian_customizations.excise_tax.setup.after_install"
 
+override_doctype_class = {
+	"Sales Invoice": "ethiopian_customizations.overrides.sales_invoice.ExciseSalesInvoice",
+}
+
 doc_events = {
 	"Item": {
 		"validate": "ethiopian_customizations.excise_tax.setup.validate_item_excise_rate",
