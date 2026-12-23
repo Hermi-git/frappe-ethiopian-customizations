@@ -14,4 +14,13 @@ fixtures = [
 	},
 ]
 
-doc_events = {}
+after_install = "ethiopian_customizations.excise_tax.setup.after_install"
+
+doc_events = {
+	"Item": {
+		"validate": "ethiopian_customizations.excise_tax.setup.validate_item_excise_rate",
+	},
+	"Company": {
+		"on_update": "ethiopian_customizations.excise_tax.setup.on_company_update",
+	},
+}
