@@ -118,6 +118,22 @@ class TestEthiopianPayroll(IntegrationTestCase):
 		self.assertEqual(component(early, "deductions", "Employment Income Tax"), 1650)
 		self.assertEqual(component(late, "deductions", "Employment Income Tax"), 1650)
 
+	def test_issue_example_of_8000_etb(self):
+		slip = self.make_slip(8000)
+
+		# 8,000 x 25% - 850
+		self.assertEqual(component(slip, "deductions", "Employment Income Tax"), 1150)
+
+	def test_late_starter_is_taxed_on_the_month_alone(self):
+		# Paid only for the last three months of the year: HRMS's annual projection would tax
+		# 30,000 as one income and charge far more than the monthly slab allows
+		late_start = get_first_day(add_months(self.period_start, 10))
+		employee = make_employee_with_salary(10000, late_start)
+		slip = self.make_slip(10000, month_offset=10, employee=employee)
+
+		self.assertEqual(component(slip, "deductions", "Employment Income Tax"), 1650)
+		self.assertEqual(slip.net_pay, 7650)
+
 
 def component(slip, table, salary_component):
 	return next(
